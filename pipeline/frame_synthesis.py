@@ -56,4 +56,6 @@ for i, input_data in enumerate(inputs):
 
 
 logger.info(f'Final video created with {len(final_frames)} frames')
-media.write_video('output.mp4', final_frames, fps=30)
+import cv2
+_fps = cv2.VideoCapture(compressed_video_path).get(cv2.CAP_PROP_FPS) or 30
+media.write_video('output.mp4', final_frames, fps=_fps)
