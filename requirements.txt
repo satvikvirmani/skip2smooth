@@ -14,7 +14,7 @@ mediapy
 tensorflow
 tensorflow_hub
 
-torch
+torch<2.16  # torch.jit.load (FILM TorchScript weights) was removed in 2.16
 torchvision
 lpips
 

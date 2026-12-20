@@ -8,7 +8,7 @@ import pandas as pd
 import uuid
 import logging
 from pipeline.create_inputs import create_inputs
-from video_compressor import KeyframeSelector
+from pipeline.keyframes_v2 import KeyframeSelectorV2
 from db.uploader import upload_files
 
 # Configure logger
@@ -72,7 +72,7 @@ def main():
             st.caption("Original Video")
 
         if 'selector' not in st.session_state:
-            st.session_state.selector = KeyframeSelector(video_path, verbose=False)
+            st.session_state.selector = KeyframeSelectorV2(video_path, verbose=False)
             
         selector = st.session_state.selector
 
@@ -113,7 +113,7 @@ def main():
             max_reduction = max(r['reduction_percent'] for r in reductions)
             
             target_reduction = st.slider(
-                "Target Size Reduction (%)", 
+                "Frames to drop (%)", 
                 min_value=min_reduction, 
                 max_value=max_reduction, 
                 value=(min_reduction + max_reduction)/2,
@@ -122,7 +122,7 @@ def main():
             
             best_match = min(reductions, key=lambda x: abs(x['reduction_percent'] - target_reduction))
             
-            st.info(f"Paramters: Abs={best_match['abs_thres']:.2f}, Delta={best_match['delta_thres']:.2f}, Adapt={best_match['adapt_factor']:.2f}")
+            st.info(f"Keeps {best_match['keep']} of {selector.frame_count} frames. Works best on 30 fps and up: below ~15 fps, plain H.264 beats frame skipping.")
 
             if st.button("Compress Video", type="primary"):
                 def make_callback(progress_bar, status_text_elem):
@@ -140,11 +140,7 @@ def main():
                 logger.info(f"Started compression job with identifier: {identifier}")
 
                 with st.spinner("Selecting keyframes and compressing..."):
-                    selector.select_keyframes(
-                        abs_thres=best_match['abs_thres'],
-                        delta_thres=best_match['delta_thres'],
-                        adapt_factor=best_match['adapt_factor']
-                    )
+                    selector.select_keyframes(keep=best_match['keep'])
                     
                     selector.create_retained_indices_file()
                     selector.create_compressed_video(callback=make_callback(progress_bar, status_text_elem))
